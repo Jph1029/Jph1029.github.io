@@ -18,7 +18,8 @@ h1 {
 .nav {
   display: flex;         
   justify-content: center;
-  gap: 8em;              
+  flex-wrap: wrap;
+  gap: .6em clamp(1.2em, 4vw, 8em);
   margin-bottom: 2%;
   font-size: 130%;
 }
@@ -27,6 +28,7 @@ h1 {
   text-decoration: none;
   color: #000;
   font-weight: bold;
+  white-space: nowrap;
 }
 
 .nav a:hover {

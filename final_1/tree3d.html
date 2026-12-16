@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>臺北市樹木 3D 圖台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="tree3d.css">
+</head>
+<body>
+  <div id="map" aria-label="臺北市樹木 3D 地圖"></div>
+  <p id="notice" role="alert" hidden></p>
+
+  <aside id="panel" aria-label="圖台控制">
+    <header>
+      <a class="back" href="Tree.html">回平台首頁</a>
+      <h1>臺北市樹木 3D 圖台</h1>
+      <button id="fold" type="button" aria-expanded="true" aria-controls="body">收合面板</button>
+    </header>
+
+    <div id="body">
+      <div class="seg" id="areas" role="group" aria-label="範圍">
+        <button type="button" data-area="city" aria-pressed="true">全市</button>
+        <button type="button" data-area="大安區" aria-pressed="false">大安區</button>
+        <button type="button" data-area="萬華區" aria-pressed="false">萬華區</button>
+      </div>
+
+      <section id="cityView">
+        <p>柱體越高，樹木越多。點大安區或萬華區，可以走進每一棵樹。</p>
+        <div class="seg small" id="metric" role="group" aria-label="柱體代表">
+          <button type="button" data-m="total" aria-pressed="true">全部</button>
+          <button type="button" data-m="street" aria-pressed="false">行道樹</button>
+          <button type="button" data-m="park" aria-pressed="false">公園樹</button>
+        </div>
+        <ol id="ranking"></ol>
+      </section>
+
+      <section id="treeView" hidden>
+        <p id="stats" aria-live="polite"></p>
+
+        <h2>前往</h2>
+        <div class="chips" id="spots"></div>
+
+        <h2>樹冠顏色</h2>
+        <div class="seg small" id="colors" role="group" aria-label="樹冠顏色">
+          <button type="button" data-c="natural" aria-pressed="true">自然</button>
+          <button type="button" data-c="height" aria-pressed="false">樹高</button>
+          <button type="button" data-c="dbh" aria-pressed="false">胸徑</button>
+          <button type="button" data-c="carbon" aria-pressed="false">碳量</button>
+        </div>
+        <div id="legend"></div>
+
+        <h2>樹高範圍 <output id="hLabel"></output></h2>
+        <div id="hist">
+          <svg viewBox="0 0 350 64" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <input type="range" id="hMin" min="0" max="35" value="0" aria-label="最低樹高（公尺）">
+          <input type="range" id="hMax" min="0" max="35" value="35" aria-label="最高樹高（公尺）">
+        </div>
+
+        <h2>來源</h2>
+        <div class="checks">
+          <label><input type="checkbox" id="srcStreet" checked> 行道樹</label>
+          <label><input type="checkbox" id="srcPark" checked> 公園樹</label>
+          <label><input type="checkbox" id="bldg" checked> 顯示建物</label>
+        </div>
+
+        <h2><label for="q">樹種</label> <button type="button" id="clearSp" hidden>清除選取</button></h2>
+        <input type="search" id="q" placeholder="輸入樹種，例如 樟樹" autocomplete="off">
+        <ul id="species"></ul>
+      </section>
+
+      <details>
+        <summary>資料與估算說明</summary>
+        <p>單木資料沿用本平台原有圖台，含大安區 19,287 棵、萬華區 7,352 棵，其他行政區只有總數。大安區單木資料取自碳匯圖台，比行政區總數（21,480 棵）少 2,193 棵。</p>
+        <p>樹高與樹幹粗細依實測值等比例繪製。<b>冠幅沒有實測資料</b>，是依樹形類別與樹高推定的示意，不能用來計算遮蔭或覆蓋率。</p>
+        <p>胸徑＝胸圍÷π。原圖台大安區的「胸高直徑」欄位全部等於樹高，因此這裡沿用原樹種係數、改以胸圍重算碳量，樹木資訊卡會同時列出原值。</p>
+        <p>碳量是現存量的估算，不是每年吸收量。重算值的單位依公式量綱推定為公噸，仍待查證是碳或 CO₂。</p>
+        <p>樹高超過 35 m、胸圍為 0 或超過 800 cm 的紀錄視為異常，以示意尺寸顯示，不列入相關統計。</p>
+        <p>建物來自 OpenStreetMap，部分建物沒有高度資料，以預設高度顯示。</p>
+      </details>
+    </div>
+  </aside>
+
+  <div id="views" class="seg" role="group" aria-label="視角" hidden>
+    <button type="button" data-v="top">俯瞰</button>
+    <button type="button" data-v="tilt">斜視</button>
+    <button type="button" data-v="walk">近景</button>
+    <button type="button" id="orbit" aria-pressed="false">環繞</button>
+  </div>
+
+  <article id="tag" hidden aria-live="polite">
+    <button type="button" id="closeTag" aria-label="關閉樹木資訊">×</button>
+    <h2></h2>
+    <p class="where"></p>
+    <svg viewBox="0 0 240 130" role="img"></svg>
+    <dl></dl>
+    <p class="flag" hidden></p>
+    <button type="button" id="onlyThis"></button>
+  </article>
+
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/deck.gl@9.4.2/dist.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" crossorigin="anonymous"></script>
+  <script src="tree3d-data.js"></script>
+  <script src="tree3d.js"></script>
+</body>
+</html>
