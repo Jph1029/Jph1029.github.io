@@ -23,12 +23,12 @@
 
     <div id="body">
       <div class="seg" id="areas" role="group" aria-label="範圍">
-        <button type="button" data-area="city" aria-pressed="true">全市</button>
-        <button type="button" data-area="大安區" aria-pressed="false">大安區</button>
+        <button type="button" data-area="city" aria-pressed="false">全市</button>
+        <button type="button" data-area="大安區" aria-pressed="true">大安區</button>
         <button type="button" data-area="萬華區" aria-pressed="false">萬華區</button>
       </div>
 
-      <section id="cityView">
+      <section id="cityView" hidden>
         <p>柱體越高，樹木越多。點大安區或萬華區，可以走進每一棵樹。</p>
         <div class="seg small" id="metric" role="group" aria-label="柱體代表">
           <button type="button" data-m="total" aria-pressed="true">全部</button>
@@ -38,7 +38,7 @@
         <ol id="ranking"></ol>
       </section>
 
-      <section id="treeView" hidden>
+      <section id="treeView">
         <p id="stats" aria-live="polite"></p>
 
         <h2>前往</h2>

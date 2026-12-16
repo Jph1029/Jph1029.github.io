@@ -98,7 +98,8 @@ function colorOf(t) {
 }
 
 /* ---------- 狀態與圖層 ---------- */
-const S = { area: 'city', metric: 'total', color: 'natural', hMin: 0, hMax: H_MAX, species: new Set(), near: false, picked: null };
+const START = '大安區'; // 開啟頁面時的預設範圍
+const S = { area: START, metric: 'total', color: 'natural', hMin: 0, hMax: H_MAX, species: new Set(), near: true, picked: null };
 const anim = { grow: calm ? 1 : 0, rise: calm ? 1 : 0 };
 const NEAR_ZOOM = 14.6;
 let shown = [], byForm = {}, map, overlay, orbiting = false;
@@ -289,7 +290,8 @@ function spotCenter(name, area) {
   const i = D.places.indexOf(name), l = trees.filter(t => t.pl === i && t.area === area);
   return [median(l.map(t => t.pos[0])), median(l.map(t => t.pos[1]))];
 }
-function visit(name, area) { go({ center: spotCenter(name, area), zoom: 16.5, pitch: 64, bearing: name.includes('路') || name.includes('道') ? 72 : -24 }); }
+const spotView = (name, area) => ({ center: spotCenter(name, area), zoom: 16.5, pitch: 64, bearing: /[路道]/.test(name) ? 72 : -24 });
+const visit = (name, area) => go(spotView(name, area));
 
 function focusDistrict(name) {
   const f = D.districts.features.find(x => x.properties.name === name), r = f.geometry.coordinates[0];
@@ -308,7 +310,11 @@ function setArea(area) {
   $('#treeView').hidden = $('#views').hidden = city;
   map.setLayoutProperty('prisms', 'visibility', city ? 'visible' : 'none');
   map.setFilter('border', ['==', ['get', 'name'], city ? '' : area]);
-  if (city) { drawTrees(); return go(CITY); }
+  if (city) {
+    drawTrees();
+    if (!calm) gsap.fromTo(anim, { rise: 0 }, { rise: 1, duration: 1.8, ease: 'power3.out', onUpdate: drawPrisms });
+    return go(CITY);
+  }
   $('#spots').replaceChildren(...SPOTS[area].map(n => Object.assign(document.createElement('button'), { type: 'button', textContent: n, onclick: () => visit(n, area) })));
   refresh();
   visit(SPOTS[area][0], area);
@@ -350,8 +356,9 @@ function notice(msg) { $('#notice').textContent = msg; $('#notice').hidden = !ms
 
 function start() {
   renderRanking();
+  refresh(); // 底圖載入前先顯示面板數字
   map = new maplibregl.Map({
-    container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', ...CITY,
+    container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', ...spotView(SPOTS[START][0], START),
     maxPitch: 82, minZoom: 9, maxZoom: 20, canvasContextAttributes: { antialias: true }, attributionControl: { compact: true },
   });
   map.setPadding(pad());
@@ -374,7 +381,6 @@ function start() {
     map.addLayer({ id: 'border', type: 'line', source: 'districts', filter: ['==', ['get', 'name'], ''], paint: { 'line-color': '#2d6a4f', 'line-width': 2, 'line-dasharray': [3, 2] } });
     map.addLayer({ id: 'prisms', type: 'fill-extrusion', source: 'districts', paint: { 'fill-extrusion-opacity': .92 } });
     drawPrisms();
-    if (!calm) gsap.to(anim, { rise: 1, duration: 1.8, delay: .3, ease: 'power3.out', onUpdate: drawPrisms });
 
     overlay = new deck.MapboxOverlay({
       interleaved: true, layers: [],
@@ -407,6 +413,8 @@ function start() {
     ['mousedown', 'touchstart', 'wheel'].forEach(e => map.on(e, stopOrbit));
     if (mobile()) map.once('idle', () => $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')); // 圖資標示收成 (i) 按鈕
     bind();
+    setArea(START);
+    grow();
   });
 }
 
